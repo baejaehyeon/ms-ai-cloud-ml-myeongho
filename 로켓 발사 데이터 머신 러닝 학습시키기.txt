@@ -1,0 +1,127 @@
+로켓 발사 데이터 머신 러닝 학습시키기
+
+### 1. 데이터 등록
+- Azure Machine Learning Studio 접속 (https://ml.azure.com/)
+- '데이터' 탭에서 데이터 자산 '만들기' 클릭하여 아래 정보 순차 입력
+
+* 데이터 형식
+- 데이터 자산 이름 : rocket_launch_data
+- 설명 : 로켓 발사 데이터
+- 유형 : 표 형식(Tabular)
+
+* 데이터 원본
+- '로컬 파일에서' 선택
+
+* 대상 스토리지 유형
+- 아무런 옵션 지정 없이 '다음'
+
+* 파일 또는 폴더 선택
+- 로컬 PC의 데이터 업로드 (RocketLaunchDataCompleted)
+
+* 설정
+- 아무런 옵션 지정 없이 '다음'
+
+* 스키마
+- High Temp, Low Temp, Ave Temp, Temp at Launch Time, Hist High Temp, Hist Low Temp, Hist Ave Temp 모두 소수 구분(점'.') 으로 변경
+
+* 검토
+- '만들기' 클릭
+
+
+### 2. 가상 머신 생성
+
+- 좌측 '컴퓨팅' 탭 클릭
+- 컴퓨팅 이름 : 자유롭게 지정 (A022Compute1)
+- 가상 머신 유형 : CPU
+- 가상 머신 크기 : 2 코어로 생성 (CPU Standard_D2_v3)
+- '검토+만들기' 클릭하여 가상 머신 생성
+
+
+### 3. 디자이너로 파이프라인 만들기
+> 가상 머신이 실행중에도, 디자이너로 편집이 가능하다.
+
+- 좌측 '디자이너' 탭 클릭
+- '클래식 미리 빌드' 탭에서, + 버튼 클릭
+- 좌측 '데이터' 탭에서 'rocket_launch_data' 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 옮겨진 '컴포넌트' 더블 클릭하여 데이터 유형, 갯수, 차트 확인 가능
+
+- 좌측 '구성 요소' 탭에서, 'Data Transformation' - 'Select Columns in Dataset' 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 'rocket_launch_data' 컴포넌트 하단 부분과, 'Select Columns in Dataset' 상단 부분을 연결. (방향도 작성한 텍스트 대로)
+
+- 'Select Columns in Dataset' 더블 클릭하여, 우측 '열 편집' 클릭
+- '이름별' 라디오 버튼 클릭
+   (주의 : 실제 데이터가 있는 컴포넌트와 연결된 최초 1개의 컴포넌트에만 '이름별' 라디오 버튼이 활성화 됨)
+- 좌측에서 '모두 추가' 클릭하여 모든 열, 우측으로 옮기기
+- 우측에서 Name, Date, Time, Location, Hist Ave Max Wind Speed, Hist Ave Visibility, Sea Level Pressure, Day Length, Note 삭제
+- 하단 '저장' 버튼 클릭하여 저장
+
+### 4. 누락값 처리
+
+- 구성 요소에서 Clean Missing Data 검색.
+- 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 더블 클릭 후, 우측에 '열 편집' 클릭하여 누락값 처리할 컬럼 입력
+- Replacement value에 누락값을 대체할 값 입력
+- 이전 노드와 연결
+
+
+### 5. 
+
+- 구성 요소에서 Edit metadata 검색
+- 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 더블 클릭 후, 우측에 '열 편집' 클릭
+- Crewed or Uncrewed, Wind Direction, Condition 입력
+- Categorical을 Categorical로 변경
+
+
+### 6. 
+
+- 구성 요소에서 Convert to Indicator 검색
+- 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 더블 클릭 후, 우측에 '열 편집' 클릭
+- Crewed or Uncrewed, Wind Direction, Condition 입력
+- Overwrite categorical columns를 True로 변경
+
+### 7. 학습 데이터, 테스트 데이터 분리
+
+- 구성 요소에서 Split data 검색
+- 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- Fraction of rows in the first output dataset : 0.7 입력하여 학습 데이터 70%로 설정
+
+
+### 8. 모델링 평가
+
+- 구성 요소에서 two-class decision forest 검색
+- 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 더블 클릭
+- Maximum depth of the decision trees : 5로 설정하여 트리 깊이 설정
+
+- 구성 요소에서 train model 검색
+- 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 더블 클릭 후, 우측에 '열 편집' 클릭
+- Launched? 입력 후 저장
+
+### 9. 모델 테스트
+
+- 구성 요소에서 score model 검색
+- 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 좌측 상단에는 훈련된 모델 연결, 우측 상단은 테스트 데이터셋 연결
+
+
+### 10. 모델 평가
+
+- 구성 요소에서 evaluate model 검색
+- 드래그 앤 드롭으로 화면 중앙으로 옮기기
+- 좌측 상단에 Score Model 연결
+
+### 11. 실행
+
+- 디자이너 우측 상단 구성 및 전송 클릭 
+- 실험 이름 : 새로 만들기 [처음 배포하는 경우만]
+- 새 실험 이름 : A0222-RocketLaunch
+- 작업 표시 이름 : 로켓 발사 예측
+- '다음' 2번 클릭
+- '컴퓨팅 유형'을 컴퓨터 인스턴스로 변경.
+- 가상머신 선택
+- '검토 및 제출' 클릭
+- '제출' 클릭
+- Machine Learning 좌측 '작업(Jobs)' 메뉴에서 확인
